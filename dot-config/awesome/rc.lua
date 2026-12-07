@@ -1,5 +1,10 @@
 -- TODO(sdh): reorganize this file, it's a huge mess.
 
+os.execute("sh -c \"> ~/awesome.log\"")
+local function debug_log(c)
+  os.execute("sh -c 'echo " .. c .. " >> ~/awesome.log'")
+end
+
 -- Standard awesome library
 local gears = require("gears")
 local awful = require("awful")
@@ -12,11 +17,6 @@ local beautiful = require("beautiful")
 local naughty = require("naughty")
 local menubar = require("menubar")
 local hotkeys_popup = require("awful.hotkeys_popup").widget
-
-os.execute("sh -c \"> ~/awesome.log\"")
-local function debug_log(c)
-  os.execute("sh -c 'echo " .. c .. " >> ~/awesome.log'")
-end
 
 local batteryarc_widget = pcall(require, "awesome-wm-widgets.batteryarc-widget.batteryarc")
 if not batteryarc_widget then
