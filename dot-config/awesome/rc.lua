@@ -18,6 +18,8 @@ local naughty = require("naughty")
 local menubar = require("menubar")
 local hotkeys_popup = require("awful.hotkeys_popup").widget
 
+local volume_widget = require('awesome-wm-widgets.volume-widget.volume')
+
 -- local batteryarc_widget = pcall(require, "awesome-wm-widgets.batteryarc-widget.batteryarc")
 -- if not batteryarc_widget then
 --    batteryarc_widget = function(...) return nil end
@@ -155,7 +157,7 @@ mykeyboardlayout = awful.widget.keyboardlayout()
 mytextclock = wibox.widget.textclock()
 
 -- sdh: Volume (and battery) widget
-local volumearc = require("volume")
+--local volumearc = require("volume")
 --local batteryarc = require("battery")
 --local volume = volume_widget:new({})
 
@@ -257,7 +259,8 @@ awful.screen.connect_for_each_screen(function(s)
             layout = wibox.layout.fixed.horizontal,
             mykeyboardlayout,
             wibox.widget.systray(),
-	    volumearc, -- sdh
+	    --volumearc, -- sdh
+            volume_widget(),
             -- sdh (TODO - how to disable on non-laptop?)
 	    --batteryarc_widget({
             --  warning_msg_title = "Houston, we have a problem",
@@ -406,14 +409,19 @@ globalkeys = awful.util.table.join(
     -- ,awful.key({ modkey, "Control" }, "F12",
     --     function ()
     --         awful.spawn(os.getenv("HOME") .. "/local/bin/suspend.sh") end)
-    ,awful.key({ }, "XF86AudioRaiseVolume", function() volumearc.up() end)
-    ,awful.key({ }, "XF86AudioLowerVolume", function() volumearc.down() end)
-    ,awful.key({ }, "XF86AudioMute", function () volumearc.toggle() end)
-    ,awful.key({ "Shift" }, "XF86AudioMute",
-       function() 
-         volumearc.toggle()
-         gears.timer.start_new(30, function() volumearc.toggle() end)
-       end)
+
+    -- ,awful.key({ }, "XF86AudioRaiseVolume", function() volumearc.up() end)
+    -- ,awful.key({ }, "XF86AudioLowerVolume", function() volumearc.down() end)
+    -- ,awful.key({ }, "XF86AudioMute", function () volumearc.toggle() end)
+    -- ,awful.key({ "Shift" }, "XF86AudioMute",
+    --    function() 
+    --      volumearc.toggle()
+    --      gears.timer.start_new(30, function() volumearc.toggle() end)
+    --    end)
+    ,awful.key({ }, "XF86AudioRaiseVolume", function() volume_widget.inc() end)
+    ,awful.key({ }, "XF86AudioLowerVolume", function() volume_widget.dec() end)
+    ,awful.key({ }, "XF86AudioMute", function () volume_widget.toggle() end)
+
     ,awful.key({ }, "XF86AudioPlay",
        function() awful.spawn(os.getenv("HOME") .. "/local/bin/connect-headset connect") end)
     ,awful.key({ "Shift" }, "XF86AudioPlay",
