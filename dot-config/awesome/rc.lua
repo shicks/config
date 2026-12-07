@@ -19,6 +19,7 @@ local menubar = require("menubar")
 local hotkeys_popup = require("awful.hotkeys_popup").widget
 
 local volume_widget = require('awesome-wm-widgets.volume-widget.volume')
+local ruled = require("ruled")
 
 -- local batteryarc_widget = pcall(require, "awesome-wm-widgets.batteryarc-widget.batteryarc")
 -- if not batteryarc_widget then
@@ -775,3 +776,58 @@ awesome.connect_signal(
       awful.util.spawn("/home/sdh/local/bin/startup")
    end
 )
+
+-- SDH: dedupe notifications (https://gemini.google.com/corp/app/7760c9a524d77a3a)
+
+local recent_notifications = {} -- Tiny sliding cache to track recent notifications
+local DEBOUNCE_TIME = 2 -- seconds to ignore exact duplicates
+
+-- v1
+ruled.notification.connect_signal("request::rules", function()
+    -- 1. GLOBAL RULE FOR ALL NOTIFICATIONS (Fixes Right-Click & Pinned Red Alerts)
+    ruled.notification.append_rule {
+        id       = "global_mouse_bindings",
+        rule     = { }, -- Empty match applies to EVERY notification
+        properties = {
+            -- This ensures even critical (red) alerts timeout normally if you want, 
+            -- or you can comment this out to keep them persistent but click-dismissible.
+            -- timeout = 5 
+        },
+        callback = function(n)
+            -- Bind mouse buttons properly using the correct layout context
+            n.buttons = {
+                -- Left click (Button 1): Invoke the action/link if present, else dismiss
+                awful.button({ }, 1, function()
+                    if #n.actions > 0 then
+                        n.actions[1]:keep_alive_invoke()
+                    else
+                        n:destroy(naughty.notification_closed_reason.dismissed)
+                    end
+                end),
+                -- Right click (Button 3): Force-kill the popup completely (fixes stuck alerts)
+                awful.button({ }, 3, function()
+                    n:destroy(naughty.notification_closed_reason.dismissed)
+                end)
+            }
+        end
+    }
+
+    -- 2. SPECIFIC CHROME DE-DUPLICATOR RULE
+    ruled.notification.append_rule {
+        id       = "chrome_deduplicator",
+        rule     = { app_name = "Google Chrome" },
+        callback = function(n)
+            local current_time = os.time()
+            local notif_key = (n.title or "") .. "||" .. (n.message or "")
+
+            if recent_notifications[notif_key] then
+                if os.difftime(current_time, recent_notifications[notif_key]) < DEBOUNCE_TIME then
+                    -- Drop the duplicate tab notifications entirely
+                    n.ignore = true
+                    return
+                end
+            end
+            recent_notifications[notif_key] = current_time
+        end
+    }
+end)
