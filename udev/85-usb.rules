@@ -5,6 +5,8 @@
 ACTION=="bind", DRIVER=="usbhid", SUBSYSTEM=="usb", ATTRS{idVendor}=="045e", ATTRS{idProduct}=="00db", RUN+="/home/sdh/local/bin/fix-keyboard"
 # Perixx ergonomic keyboard
 ACTION=="bind", DRIVER=="usbhid", SUBSYSTEM=="usb", ATTRS{idVendor}=="04f2", ATTRS{idProduct}=="2030", RUN+="/home/sdh/local/bin/fix-keyboard"
+# Nulea PC+Mac ergo keyboard
+ACTION=="bind", DRIVER=="usbhid", SUBSYSTEM=="usb", ATTRS{idVendor}=="1c4f", ATTRS{idProduct}=="0081", RUN+="/home/sdh/local/bin/fix-keyboard"
 
 # Evoluent Verticalmouse4
 ACTION=="bind", SUBSYSTEM=="usb", ATTR{product}=="*Mouse*", RUN+="/home/sdh/local/bin/fix-mouse"

@@ -40,7 +40,13 @@ log=/home/sdh/xkeysnail.log
 killall xkeysnail
 kill `ps -ef | grep xkeysnail | grep -v grep | sed 's/^\S\S*\s\s*//;s/\s.*//'`
 
-# ~/local/bin/fix-uinput
+if [ -x ~/local/bin/fix-uinput ]; then
+  ~/local/bin/fix-uinput
+fi
+if [ ! -w /dev/uinput ]; then
+  echo "WARNING: /dev/uinput not writable.  Install or fix the `fix-uinput` tool" >&2
+fi
+
 nohup xrun $python $xkeysnail $config &>> $log &
 # /usr/local/bin/xkeysnail /home/sdh/config/xkeysnail.py &
 
