@@ -947,3 +947,62 @@ end)
 --         end
 --     }
 -- end)
+
+-- BEGIN: Preserve client screen & tag assignments across KVM disconnects
+local saved_clients = {}
+
+-- Whenever a client's tags or screen change while screens are stable, record its state
+local function record_client_state(c)
+    if not c.screen or not c.first_tag then return end
+    -- Only record if both screens are currently attached (prevents overwriting during collapse)
+    if screen.count() >= 2 then
+        local tags = {}
+        for _, t in ipairs(c:tags()) do
+            table.insert(tags, t.name)
+        end
+        saved_clients[c.window] = {
+            screen_index = c.screen.index,
+            tags = tags,
+            floating = c.floating,
+            geometry = c:geometry()
+        }
+    end
+end
+
+client.connect_signal("tagged", record_client_state)
+client.connect_signal("untagged", record_client_state)
+client.connect_signal("property::screen", record_client_state)
+client.connect_signal("manage", record_client_state)
+
+client.connect_signal("unmanage", function(c)
+    saved_clients[c.window] = nil
+end)
+
+-- Restore clients to their recorded screen and tag(s) when a screen reconnects
+screen.connect_signal("added", function(s)
+    -- Delay slightly so tags are initialized on the new screen
+    gears.timer.start_new(0.5, function()
+        for _, c in ipairs(client.get()) do
+            local state = saved_clients[c.window]
+            if state and state.screen_index == s.index then
+                local target_tags = {}
+                for _, tag_name in ipairs(state.tags) do
+                    local t = awful.tag.find_by_name(s, tag_name)
+                    if t then
+                        table.insert(target_tags, t)
+                    end
+                end
+                if #target_tags > 0 then
+                    c:move_to_screen(s)
+                    c:tags(target_tags)
+                    if state.floating then
+                        c.floating = true
+                        c:geometry(state.geometry)
+                    end
+                end
+            end
+        end
+        return false
+    end)
+end)
+-- END: Preserve client screen & tag assignments across KVM disconnects
