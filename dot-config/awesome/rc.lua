@@ -782,33 +782,42 @@ awesome.connect_signal(
 local recent_notifications = {} -- Tiny sliding cache to track recent notifications
 local DEBOUNCE_TIME = 2 -- seconds to ignore exact duplicates
 
--- v1
+-- v2
 ruled.notification.connect_signal("request::rules", function()
-    -- 1. GLOBAL RULE FOR ALL NOTIFICATIONS (Fixes Right-Click & Pinned Red Alerts)
+    -- 1. GLOBAL RULE FOR ALL NOTIFICATIONS
     ruled.notification.append_rule {
         id       = "global_mouse_bindings",
-        rule     = { }, -- Empty match applies to EVERY notification
+        rule     = { }, 
         properties = {
-            -- This ensures even critical (red) alerts timeout normally if you want, 
-            -- or you can comment this out to keep them persistent but click-dismissible.
-            -- timeout = 5 
+            -- If you want red/critical alerts to auto-dismiss after a few seconds,
+            -- uncomment this next line. Otherwise, leave it commented to keep them pinned
+            -- until you explicitly click or right-click them away.
+            -- timeout = 5
         },
         callback = function(n)
-            -- Bind mouse buttons properly using the correct layout context
-            n.buttons = {
-                -- Left click (Button 1): Invoke the action/link if present, else dismiss
-                awful.button({ }, 1, function()
-                    if #n.actions > 0 then
-                        n.actions[1]:keep_alive_invoke()
-                    else
-                        n:destroy(naughty.notification_closed_reason.dismissed)
-                    end
-                end),
-                -- Right click (Button 3): Force-kill the popup completely (fixes stuck alerts)
-                awful.button({ }, 3, function()
-                    n:destroy(naughty.notification_closed_reason.dismissed)
-                end)
-            }
+            -- Listen directly to the display engine event rather than attaching to the container widget.
+            -- This intercepts the physical click on the wibox canvas before child widgets consume it.
+            n:connect_signal("request::display", function()
+                local wibox = n.box
+                if wibox then
+                    wibox:buttons(
+                        awful.util.table.join(
+                            -- Left click: Default behavior
+                            awful.button({ }, 1, function()
+                                if #n.actions > 0 then
+                                    n.actions[1]:keep_alive_invoke()
+                                else
+                                    n:destroy(naughty.notification_closed_reason.dismissed)
+                                end
+                            end),
+                            -- Right click: Bulletproof force-dismiss anywhere on the window
+                            awful.button({ }, 3, function()
+                                n:destroy(naughty.notification_closed_reason.dismissed)
+                            end)
+                        )
+                    )
+                end
+            end)
         end
     }
 
@@ -822,7 +831,6 @@ ruled.notification.connect_signal("request::rules", function()
 
             if recent_notifications[notif_key] then
                 if os.difftime(current_time, recent_notifications[notif_key]) < DEBOUNCE_TIME then
-                    -- Drop the duplicate tab notifications entirely
                     n.ignore = true
                     return
                 end
@@ -831,3 +839,53 @@ ruled.notification.connect_signal("request::rules", function()
         end
     }
 end)
+
+-- -- v1
+-- ruled.notification.connect_signal("request::rules", function()
+--     -- 1. GLOBAL RULE FOR ALL NOTIFICATIONS (Fixes Right-Click & Pinned Red Alerts)
+--     ruled.notification.append_rule {
+--         id       = "global_mouse_bindings",
+--         rule     = { }, -- Empty match applies to EVERY notification
+--         properties = {
+--             -- This ensures even critical (red) alerts timeout normally if you want, 
+--             -- or you can comment this out to keep them persistent but click-dismissible.
+--             -- timeout = 5 
+--         },
+--         callback = function(n)
+--             -- Bind mouse buttons properly using the correct layout context
+--             n.buttons = {
+--                 -- Left click (Button 1): Invoke the action/link if present, else dismiss
+--                 awful.button({ }, 1, function()
+--                     if #n.actions > 0 then
+--                         n.actions[1]:keep_alive_invoke()
+--                     else
+--                         n:destroy(naughty.notification_closed_reason.dismissed)
+--                     end
+--                 end),
+--                 -- Right click (Button 3): Force-kill the popup completely (fixes stuck alerts)
+--                 awful.button({ }, 3, function()
+--                     n:destroy(naughty.notification_closed_reason.dismissed)
+--                 end)
+--             }
+--         end
+--     }
+
+--     -- 2. SPECIFIC CHROME DE-DUPLICATOR RULE
+--     ruled.notification.append_rule {
+--         id       = "chrome_deduplicator",
+--         rule     = { app_name = "Google Chrome" },
+--         callback = function(n)
+--             local current_time = os.time()
+--             local notif_key = (n.title or "") .. "||" .. (n.message or "")
+
+--             if recent_notifications[notif_key] then
+--                 if os.difftime(current_time, recent_notifications[notif_key]) < DEBOUNCE_TIME then
+--                     -- Drop the duplicate tab notifications entirely
+--                     n.ignore = true
+--                     return
+--                 end
+--             end
+--             recent_notifications[notif_key] = current_time
+--         end
+--     }
+-- end)
