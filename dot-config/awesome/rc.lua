@@ -18,10 +18,10 @@ local naughty = require("naughty")
 local menubar = require("menubar")
 local hotkeys_popup = require("awful.hotkeys_popup").widget
 
-local batteryarc_widget = pcall(require, "awesome-wm-widgets.batteryarc-widget.batteryarc")
-if not batteryarc_widget then
-   batteryarc_widget = function(...) return nil end
-end
+-- local batteryarc_widget = pcall(require, "awesome-wm-widgets.batteryarc-widget.batteryarc")
+-- if not batteryarc_widget then
+--    batteryarc_widget = function(...) return nil end
+-- end
 
 -- Load Debian menu entries
 require("debian.menu")
@@ -259,9 +259,9 @@ awful.screen.connect_for_each_screen(function(s)
             wibox.widget.systray(),
 	    volumearc, -- sdh
             -- sdh (TODO - how to disable on non-laptop?)
-	    batteryarc_widget({
-              warning_msg_title = "Houston, we have a problem",
-            }),
+	    --batteryarc_widget({
+            --  warning_msg_title = "Houston, we have a problem",
+            --}),
 	    --wibox.widget.textbox("hello sailor"),
             mytextclock,
             s.mylayoutbox,
