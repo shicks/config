@@ -66,6 +66,8 @@ lock = "xsecurelock"
 chrome = os.getenv("HOME") .. "/local/bin/chrome"
 chromeFlags = ""
 
+playerctl = "playerctl --player=spotify "
+
 extraChromeFlags = true
 if extraChromeFlags then
   chromeFlags = "--disable-features=UseChromeOSDirectVideoDecoder " ..
@@ -421,14 +423,20 @@ globalkeys = awful.util.table.join(
     --      volumearc.toggle()
     --      gears.timer.start_new(30, function() volumearc.toggle() end)
     --    end)
+    -- ,awful.key({ }, "XF86AudioPlay",
+    --    function() awful.spawn(os.getenv("HOME") .. "/local/bin/connect-headset connect") end)
+    -- ,awful.key({ "Shift" }, "XF86AudioPlay",
+    --    function() awful.spawn(os.getenv("HOME") .. "/local/bin/connect-headset disconnect") end)
+
     ,awful.key({ }, "XF86AudioRaiseVolume", function() volume_widget.inc() end)
     ,awful.key({ }, "XF86AudioLowerVolume", function() volume_widget.dec() end)
     ,awful.key({ }, "XF86AudioMute", function () volume_widget.toggle() end)
-
     ,awful.key({ }, "XF86AudioPlay",
-       function() awful.spawn(os.getenv("HOME") .. "/local/bin/connect-headset connect") end)
-    ,awful.key({ "Shift" }, "XF86AudioPlay",
-       function() awful.spawn(os.getenv("HOME") .. "/local/bin/connect-headset disconnect") end)
+       function() awful.spawn(playerctl .. "playpause") end)
+    ,awful.key({ }, "XF86AudioNext",
+       function() awful.spawn(playerctl .. "next") end)
+    ,awful.key({ }, "XF86AudioPrevious",
+       function() awful.spawn(playerctl .. "previous") end)
 
     -- Brightness
     ,awful.key({ }, "XF86MonBrightnessDown", function ()
