@@ -109,13 +109,15 @@ See URL `http://www.typescriptlang.org/'."
   ; TODO - tide seems to be clobbering flycheck, and unneeded for company...
   (sdh-ts-find-root)
   ;(tide-setup)
-  ;(tide-mode)
+  (tide-mode)
   (company-mode t)
+  (setq-local company-backends '(company-tide company-capf))
   (flycheck-mode)
   ;(lsp)
   (setq lsp-javascript-format-insert-space-after-opening-and-before-closing-nonempty-braces nil)
   (define-key typescript-mode-map (kbd "C-c C-e") 'flycheck-display-error-at-point)
   (define-key typescript-mode-map (kbd "C-c j i") 'sdh-ts-sort-imports)
+  (define-key typescript-mode-map (kbd "C-c C-f") 'tide-fix)
   ;; Note: these default to 'typescript-insert-and-indent, which is annoying
   (define-key typescript-mode-map (kbd ",") 'self-insert-command)
   (define-key typescript-mode-map (kbd ";") 'self-insert-command)

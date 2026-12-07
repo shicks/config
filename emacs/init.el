@@ -86,3 +86,5 @@
 (load custom-file)
 
 (electric-indent-mode 0)
+(setq js-indent-level 2)
+(setq json-ts-mode-indent-offset 2)
