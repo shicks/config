@@ -66,14 +66,17 @@ lock = "xsecurelock"
 chrome = os.getenv("HOME") .. "/local/bin/chrome"
 chromeFlags = ""
 
--- chromeFlags = "--disable-features=UseChromeOSDirectVideoDecoder " ..
---               "--enable-features=VaapiVideoDecoder,CanvasOopRasterization,VaapiVideoEncoder,WebUIDarkMode " ..
---               "--ignore-gpu-blocklist " ..
---               "--high-dpi-support=1 " ..
---               "--force-device-scale-factor=1 " ..
---               "--enable-gpu-rasterization " ..
---               "--enable-zero-copy " ..
---               "--password-store=gnome "
+extraChromeFlags = true
+if extraChromeFlags then
+  chromeFlags = "--disable-features=UseChromeOSDirectVideoDecoder " ..
+                "--enable-features=VaapiVideoDecoder,CanvasOopRasterization,VaapiVideoEncoder,WebUIDarkMode " ..
+                "--ignore-gpu-blocklist " ..
+                "--high-dpi-support=1 " ..
+                "--force-device-scale-factor=1 " ..
+                "--enable-gpu-rasterization " ..
+                "--enable-zero-copy " ..
+                "--password-store=gnome "
+end
 
 editor = os.getenv("EDITOR") or "editor"
 editor_cmd = terminal .. " -e " .. editor
