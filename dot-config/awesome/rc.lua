@@ -782,35 +782,33 @@ awesome.connect_signal(
 local recent_notifications = {} -- Tiny sliding cache to track recent notifications
 local DEBOUNCE_TIME = 2 -- seconds to ignore exact duplicates
 
--- v2
+-- v3
 ruled.notification.connect_signal("request::rules", function()
     -- 1. GLOBAL RULE FOR ALL NOTIFICATIONS
     ruled.notification.append_rule {
         id       = "global_mouse_bindings",
         rule     = { }, 
-        properties = {
-            -- If you want red/critical alerts to auto-dismiss after a few seconds,
-            -- uncomment this next line. Otherwise, leave it commented to keep them pinned
-            -- until you explicitly click or right-click them away.
-            -- timeout = 5
-        },
         callback = function(n)
-            -- Listen directly to the display engine event rather than attaching to the container widget.
-            -- This intercepts the physical click on the wibox canvas before child widgets consume it.
             n:connect_signal("request::display", function()
                 local wibox = n.box
                 if wibox then
                     wibox:buttons(
                         awful.util.table.join(
-                            -- Left click: Default behavior
+                            -- LEFT CLICK: Explicitly invoke the app's default canvas action
                             awful.button({ }, 1, function()
-                                if #n.actions > 0 then
+                                -- Look for a primary action, fallback to legacy execution hook, 
+                                -- or just dismiss if the app sent nothing.
+                                if #n.actions > 0 and n.actions[1].id ~= "default" then
                                     n.actions[1]:keep_alive_invoke()
+                                elseif type(n.run) == "function" then
+                                    n.run() -- Executes Chrome's main canvas-click target
                                 else
                                     n:destroy(naughty.notification_closed_reason.dismissed)
                                 end
                             end),
-                            -- Right click: Bulletproof force-dismiss anywhere on the window
+                            
+                            -- RIGHT CLICK: Absolute nuclear option. Destroy the window completely,
+                            -- skipping all child action captures or default link triggers.
                             awful.button({ }, 3, function()
                                 n:destroy(naughty.notification_closed_reason.dismissed)
                             end)
@@ -839,6 +837,66 @@ ruled.notification.connect_signal("request::rules", function()
         end
     }
 end)
+
+
+
+-- -- v2
+-- ruled.notification.connect_signal("request::rules", function()
+--     -- 1. GLOBAL RULE FOR ALL NOTIFICATIONS
+--     ruled.notification.append_rule {
+--         id       = "global_mouse_bindings",
+--         rule     = { }, 
+--         properties = {
+--             -- If you want red/critical alerts to auto-dismiss after a few seconds,
+--             -- uncomment this next line. Otherwise, leave it commented to keep them pinned
+--             -- until you explicitly click or right-click them away.
+--             -- timeout = 5
+--         },
+--         callback = function(n)
+--             -- Listen directly to the display engine event rather than attaching to the container widget.
+--             -- This intercepts the physical click on the wibox canvas before child widgets consume it.
+--             n:connect_signal("request::display", function()
+--                 local wibox = n.box
+--                 if wibox then
+--                     wibox:buttons(
+--                         awful.util.table.join(
+--                             -- Left click: Default behavior
+--                             awful.button({ }, 1, function()
+--                                 if #n.actions > 0 then
+--                                     n.actions[1]:keep_alive_invoke()
+--                                 else
+--                                     n:destroy(naughty.notification_closed_reason.dismissed)
+--                                 end
+--                             end),
+--                             -- Right click: Bulletproof force-dismiss anywhere on the window
+--                             awful.button({ }, 3, function()
+--                                 n:destroy(naughty.notification_closed_reason.dismissed)
+--                             end)
+--                         )
+--                     )
+--                 end
+--             end)
+--         end
+--     }
+
+--     -- 2. SPECIFIC CHROME DE-DUPLICATOR RULE
+--     ruled.notification.append_rule {
+--         id       = "chrome_deduplicator",
+--         rule     = { app_name = "Google Chrome" },
+--         callback = function(n)
+--             local current_time = os.time()
+--             local notif_key = (n.title or "") .. "||" .. (n.message or "")
+
+--             if recent_notifications[notif_key] then
+--                 if os.difftime(current_time, recent_notifications[notif_key]) < DEBOUNCE_TIME then
+--                     n.ignore = true
+--                     return
+--                 end
+--             end
+--             recent_notifications[notif_key] = current_time
+--         end
+--     }
+-- end)
 
 -- -- v1
 -- ruled.notification.connect_signal("request::rules", function()
