@@ -47,6 +47,7 @@ define_modmap({
 # Emacs-like keybindings in non-Emacs applications
 #define_keymap(lambda wm_class: wm_class not in ("Emacs", "URxvt", "Alacritty"), {
 define_keymap(re.compile(r"Google-chrome"), {
+  K("Super-slash"): K("BTN_LEFT"),
     # # Cursor
     # K("C-b"): with_mark(K("left")),
     # K("C-f"): with_mark(K("right")),
